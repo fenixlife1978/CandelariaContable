@@ -35,6 +35,7 @@ import { Banknote } from 'lucide-react';
 import { CompanyProfile } from '@/lib/types';
 import { doc } from 'firebase/firestore';
 import Image from 'next/image';
+import { ResetPasswordDialog } from '@/components/reset-password-dialog';
 
 const formSchema = z.object({
   email: z.string().email({
@@ -176,6 +177,9 @@ export default function LoginPage() {
               </Button>
             </form>
           </Form>
+          <div className="mt-4 text-center text-sm">
+            <ResetPasswordDialog />
+          </div>
         </CardContent>
       </Card>
     </div>
