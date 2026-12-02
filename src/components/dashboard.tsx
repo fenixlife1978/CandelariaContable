@@ -86,7 +86,7 @@ export default function Dashboard({ companyProfile }: DashboardProps) {
     };
 }, [incomesData, expensesData, transactions]);
   
-  const addTransaction = (transaction: Omit<Transaction, 'id' | 'date'> & { date: Date }) => {
+  const addTransaction = async (transaction: Omit<Transaction, 'id' | 'date'> & { date: Date }) => {
     const data = {
       description: transaction.description,
       amount: transaction.amount,
@@ -94,9 +94,9 @@ export default function Dashboard({ companyProfile }: DashboardProps) {
       date: transaction.date.toISOString(),
     };
     if (transaction.type === 'income') {
-      addDocumentNonBlocking(incomesCollection, data);
+      await addDocumentNonBlocking(incomesCollection, data);
     } else {
-      addDocumentNonBlocking(expensesCollection, data);
+      await addDocumentNonBlocking(expensesCollection, data);
     }
   };
 
