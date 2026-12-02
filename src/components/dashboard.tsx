@@ -9,7 +9,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { TrendingUp, TrendingDown, Scale, Settings, Search, DollarSign, BookCopy } from 'lucide-react';
+import { TrendingUp, TrendingDown, Scale, Settings, Search, DollarSign, BookCopy, Users } from 'lucide-react';
 import { TransactionForm } from './transaction-form';
 import { TransactionsTable } from './transactions-table';
 import { AiSummaryModal } from './ai-summary-modal';
@@ -22,6 +22,7 @@ import { Configuration } from './configuration';
 import Decimal from 'decimal.js';
 import { TransactionQuery } from './transaction-query';
 import { ConsolidatedReport } from './consolidated-report';
+import { UsersManagement } from './users-management';
 
 type DashboardProps = {
   companyProfile: CompanyProfile | null;
@@ -197,6 +198,7 @@ export default function Dashboard({ companyProfile }: DashboardProps) {
             <BookCopy className="mr-2 h-4 w-4" />
             Reporte Consolidado
           </TabsTrigger>
+          <TabsTrigger value="users"><Users className="mr-2 h-4 w-4" />Usuarios</TabsTrigger>
           <TabsTrigger value="configuration">
             <Settings className="mr-2 h-4 w-4" />
             Configuración
@@ -238,6 +240,9 @@ export default function Dashboard({ companyProfile }: DashboardProps) {
             formatCurrency={formatCurrency}
             companyProfile={companyProfile}
           />
+        </TabsContent>
+        <TabsContent value="users" className="mt-6">
+          <UsersManagement />
         </TabsContent>
         <TabsContent value="configuration" className="mt-6">
           <Configuration companyProfile={companyProfile} />
