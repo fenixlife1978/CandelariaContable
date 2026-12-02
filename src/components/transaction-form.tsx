@@ -33,7 +33,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useWatch } from 'react-hook-form';
-import React from 'react';
+import React, { useState } from 'react';
 
 const transactionCategories = [
   "Fiscalía",
@@ -80,7 +80,7 @@ const formSchema = z.object({
 });
 
 type TransactionFormProps = {
-  onSubmit: (transaction: Omit<Transaction, 'id'>) => void;
+  onSubmit: (transaction: Omit<Transaction, 'id'>) => Promise<void>;
 };
 
 function DaySelector({ control, year, month }: { control: any, year: number, month: number }) {
@@ -113,6 +113,9 @@ function DaySelector({ control, year, month }: { control: any, year: number, mon
 
 export function TransactionForm({ onSubmit }: TransactionFormProps) {
   const today = new Date();
+  const [isSaving, setIsSaving] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitSuccess, setSubmitSuccess] = useState(false);
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -129,24 +132,43 @@ export function TransactionForm({ onSubmit }: TransactionFormProps) {
   const watchedYear = useWatch({ control: form.control, name: 'year' });
   const watchedMonth = useWatch({ control: form.control, name: 'month' });
 
-  const handleSubmit = (values: z.infer<typeof formSchema>) => {
+  const handleSubmit = async (values: z.infer<typeof formSchema>) => {
+    if (isSaving) return;
+    setIsSaving(true);
+    setSubmitError(null);
+    setSubmitSuccess(false);
     const date = new Date(values.year, values.month - 1, values.day);
-    onSubmit({
+    try {
+      await onSubmit({
         type: values.type,
         amount: values.amount,
         description: values.description,
         category: values.category,
         date: date
-    });
-    form.reset({
+      });
+      setSubmitSuccess(true);
+      form.reset({
       type: values.type,
       amount: undefined,
       description: '',
       category: '',
       day: today.getDate(),
       month: today.getMonth() + 1,
-      year: today.getFullYear(),
-    });
+        year: today.getFullYear(),
+      });
+    } catch (error) {
+      console.error('[CandelariaContable] No se pudo guardar la transacción:', error);
+      const code = (error as { code?: string })?.code;
+      if (code === 'permission-denied') {
+        setSubmitError('Firebase rechazó el movimiento por permisos. Solicita revisar las reglas de Firestore para tu usuario.');
+      } else if (code === 'unauthenticated') {
+        setSubmitError('Tu sesión no está autenticada. Cierra sesión, vuelve a ingresar e inténtalo nuevamente.');
+      } else {
+        setSubmitError(error instanceof Error ? `No se pudo guardar: ${error.message}` : 'No se pudo guardar el movimiento. Inténtalo nuevamente.');
+      }
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handlePresetSelect = (value: string) => {
@@ -169,6 +191,8 @@ export function TransactionForm({ onSubmit }: TransactionFormProps) {
             onSubmit={form.handleSubmit(handleSubmit)}
             className="space-y-6"
           >
+            {submitError && <div role="alert" aria-live="assertive" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{submitError}</div>}
+            {submitSuccess && <div role="status" aria-live="polite" className="rounded-md border border-green-600/30 bg-green-600/10 p-3 text-sm text-green-700">Movimiento guardado correctamente.</div>}
             <FormField
               control={form.control}
               name="type"
@@ -322,9 +346,10 @@ export function TransactionForm({ onSubmit }: TransactionFormProps) {
 
             <Button
               type="submit"
+              disabled={isSaving}
               className="w-full bg-accent text-accent-foreground hover:bg-accent/90"
             >
-              <PlusCircle className="mr-2 h-4 w-4" /> Añadir Transacción
+              <PlusCircle className="mr-2 h-4 w-4" /> {isSaving ? 'Guardando...' : 'Añadir Transacción'}
             </Button>
           </form>
         </Form>
