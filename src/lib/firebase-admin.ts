@@ -16,7 +16,7 @@ function getAdminAuth() {
 
   const app = getApps().find((item) => item.name === 'candelaria-admin')
     ?? initializeApp({
-      credential: cert(serviceAccount as Parameters<typeof cert>[0]),
+      credential: cert(serviceAccount as any),
       projectId: String(serviceAccount.project_id || 'studio-7121676828-d1908'),
     }, 'candelaria-admin');
 
@@ -32,8 +32,8 @@ export async function requireAuthenticatedAdminRequest(request: Request) {
     throw error;
   }
 
+  const auth = getAdminAuth();
   try {
-    const auth = getAdminAuth();
     const decoded = await auth.verifyIdToken(match[1], true);
     return { auth, decoded };
   } catch (cause) {
